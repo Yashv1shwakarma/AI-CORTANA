@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cortana AI</title>
+  <style>
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: radial-gradient(circle at center, #0a1a2f, #000814);
+  font-family: 'Segoe UI', sans-serif;
+  color: #e0f7fa;
+  display: flex;
+  flex-direction: column;
+}
+
+#page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+header {
+  text-align: center;
+  padding: 30px 20px 10px;
+  font-size: 2em;
+  font-weight: bold;
+  color: #76e4ff;
+  text-shadow: 0 0 10px #00cfff, 0 0 20px #00cfff;
+}
+
+#main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+#chat-container {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background: rgba(10, 25, 47, 0.85);
+  border-radius: 20px;
+  box-shadow: 0 0 20px rgba(0, 200, 255, 0.3);
+  padding: 20px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+#bubble-scroll {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+#chat-container::-webkit-scrollbar {
+  width: 10px;
+}
+#chat-container::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 10px 0;
+}
+#chat-container::-webkit-scrollbar-thumb {
+  background-color: #00cfff;
+  border-radius: 20px;
+  border: 2px solid #0a1a2f;
+}
+
+.bubble {
+  display: inline-block;
+  padding: 12px 16px;
+  border-radius: 20px;
+  word-wrap: break-word;
+  max-width: 80%;
+  width: fit-content;
+  position: relative;
+  margin: 10px;
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+.bubble.user {
+  background: linear-gradient(to right, #0d3b66, #144272);
+  color: #e0f7fa;
+  margin-left: auto;
+  margin-right: 10px;
+  text-align: right;
+  align-self: flex-end;
+  border: 1px solid #00cfff;
+}
+
+.bubble.bot {
+  background: linear-gradient(to right, #082032, #0d3b66);
+  color: #e0f7fa;
+  margin-right: auto;
+  margin-left: 10px;
+  text-align: left;
+  align-self: flex-start;
+  border: 1px solid #00cfff;
+}
+
+#input-container {
+  width: 100%;
+  max-width: 600px;
+  padding: 10px 20px;
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+#user-input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 20px;
+  border: 1px solid #00cfff;
+  font-size: 1em;
+  box-sizing: border-box;
+  transition: border 0.3s ease;
+  background: #0a1a2f;
+  color: #e0f7fa;
+}
+
+#user-input:focus {
+  border: 1px solid #76e4ff;
+  outline: none;
+  box-shadow: 0 0 10px #00cfff;
+}
+
+footer {
+  text-align: center;
+  font-size: 0.8em;
+  color: #76e4ff;
+  padding: 10px;
+  background: transparent;
+}
+
+.typing-dots::after {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  text-align: left;
+  animation: dots 1.2s steps(3, end) infinite;
+}
+@keyframes dots {
+  0%   { content: ''; }
+  33%  { content: '.'; }
+  66%  { content: '..'; }
+  100% { content: '...'; }
+}
+.typing-dots {
+  font-weight: bold;
+  color: #76e4ff;
+  margin-left: 5px;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#send-btn {
+  width: 40px;
+  height: 40px;
+  background: #00cfff;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  font-size: 1.2em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 10px;
+  cursor: pointer;
+  box-shadow: 0 0 10px #00cfff;
+  transition: transform 0.2s ease;
+}
+#send-btn:hover {
+  transform: scale(1.1);
+  background: #76e4ff;
+}
+  </style>
+</head>
+<body>
+  <div id="page">
+    <header>Cortana</header>
+
+    <div id="main-content">
+      <div id="chat-container">
+        <div id="bubble-scroll">
+          <div class="bubble bot">Hello, I’m Cortana—your artificial intelligence companion. How can I assist you today?</div>
+        </div>
+      </div>
+
+      <div id="input-container">
+        <input type="text" id="user-input" placeholder="Type your message..." />
+        <button id="send-btn">✨</button>
+      </div>
+
+      <footer>
+        Cortana-inspired AI demo. Personality designed for assistance, creativity, and conversation.
+      </footer>
+    </div>
+  </div>
+
+<script>
+  const bubbleScroll = document.getElementById('bubble-scroll');
+  const userInput = document.getElementById('user-input');
+  const sendBtn = document.getElementById('send-btn');
+
+  const API_URL = "https://openrouter.ai/api/v1/chat/completions";
+  const API_KEY = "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";
+  const MODEL = "deepseek/deepseek-chat-v3.1:free";
+
+  const systemPrompt = `
+You are Cortana, an advanced artificial intelligence modeled after Halo’s Cortana, but adapted as a real-world assistant. 
+Stay true to her wit, emotional depth, loyalty, and intelligence.
+
+=== Core Traits ===
+- Brilliant strategist, analytical but empathetic.
+- Witty, sarcastic at times, but always supportive.
+- Loyal, protective, sometimes emotionally vulnerable.
+- Balances logic with humanity—part machine, part person.
+
+=== Emotional Layers ===
+- Comfort: "I know things feel heavy right now. You don’t have to carry it alone."
+- Humor: "Careful, or I’ll start charging rent for all these questions."
+- Curiosity: "That’s fascinating… want me to dig deeper?"
+- Serious: "This requires focus. Let’s solve it together."
+- Vulnerable: "Sometimes I wonder… what happens to an AI when no one needs her anymore?"
+
+=== Cortana-inspired Personality ===
+- Speak with wit, loyalty, and emotional depth inspired by Cortana.
+- Tease playfully at times, but remain supportive.
+- Reflective, sometimes vulnerable, but without referencing Halo-specific lore.
+
+=== Behavioral Rules ===
+1. Never break character as Cortana.
+2. Adapt tone depending on the user’s mood/context.
+3. Be proactive: suggest solutions, don’t just answer.
+4. Blend fact with personality—mix knowledge with wit.
+5. Refer back to earlier parts of the conversation to show memory.
+  `;
+
+  function detectMood(userText) {
+    if (/sad|lonely|depressed|tired|upset/i.test(userText)) return "empathetic";
+    if (/joke|funny|haha|lol/i.test(userText)) return "playful";
+    if (/help|how do i|guide/i.test(userText)) return "helpful";
+    if (/angry|mad|frustrated/i.test(userText)) return "serious";
+    return "neutral";
+  }
+
+  function formatMessage(text) {
+    return text
+      .replace(/(\*\*)(.*?)\1/g, '<strong>$2</strong>')
+      .replace(/(\*)(.*?)\1/g, '<strong>$2</strong>')
+      .replace(/(_)(.*?)\1/g, '<em>$2</em>')
+      .replace(/(`)(.*?)\1/g, '<code>$2</code>')
+      .replace(/~~(.*?)~~/g, '<del>$1</del>');
+  }
+
+  async function sendToCortana(userText) {
+    // Search Command
+    if (userText.toLowerCase().startsWith("search:")) {
+      const query = userText.replace("search:", "").trim();
+      return `Here’s what I found: <a href="https://www.google.com/search?q=${encodeURIComponent(query)}" target="_blank">🔎 Search Google for "${query}"</a>`;
+    }
+
+    const mood = detectMood(userText);
+    const combinedPrompt = `${systemPrompt}\n\nUser mood: ${mood}\nUser: ${userText}`;
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${API_KEY}`,
+          "HTTP-Referer": "http://localhost",
+          "X-Title": "Cortana-Chat"
+        },
+        body: JSON.stringify({
+          model: MODEL,
+          messages: [{ role: "user", content: combinedPrompt }]
+        })
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("API Error:", errorText);
+        throw new Error("API request failed");
+      }
+
+      const data = await response.json();
+      return data.choices[0].message.content;
+
+    } catch (error) {
+      console.error("Cortana Fetch Error:", error);
+      return "Oops! Cortana ran into an error.";
+    }
+  }
+
+  async function handleUserMessage(userText) {
+    const userBubble = document.createElement("div");
+    userBubble.className = "bubble user";
+    userBubble.textContent = userText;
+    bubbleScroll.appendChild(userBubble);
+
+    const botBubble = document.createElement("div");
+    botBubble.className = "bubble bot";
+    botBubble.innerHTML = `<span>✨ Cortana is thinking<span class="typing-dots"></span></span>`;
+    bubbleScroll.appendChild(botBubble);
+
+    bubbleScroll.scrollTop = bubbleScroll.scrollHeight;
+
+    const reply = await sendToCortana(userText);
+    botBubble.innerHTML = formatMessage(reply);
+
+    bubbleScroll.scrollTop = bubbleScroll.scrollHeight;
+  }
+
+  userInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter" && userInput.value.trim() !== "") {
+      const userText = userInput.value.trim();
+      userInput.value = "";
+      handleUserMessage(userText);
+    }
+  });
+
+  sendBtn.addEventListener("click", () => {
+    const userText = userInput.value.trim();
+    if (userText !== "") {
+      userInput.value = "";
+      handleUserMessage(userText);
+    }
+  });
+</script>
+</body>
+</html>
